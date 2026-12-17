@@ -1,0 +1,32 @@
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Dependencies
+node_modules/
+
+# Generated sample SQLite databases & journals
+samples/*.sqlite
+samples/*.sqlite-wal
+samples/*.sqlite-shm
+samples/*.db
+data/*.sqlite
+data/*.sqlite-wal
+data/*.sqlite-shm
+
+# Logs & runtime
+logs/
+*.log
+npm-debug.log*
+pids/
+*.pid
+*.seed
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo

@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ANSI SQL Dummy Data Generator — SQLite · MySQL · SQL Server · Oracle</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">SQL</div>
+        <div>
+          <h1>ANSI SQL Data Generator</h1>
+          <p class="subtitle">Cross-database dummy data from DDL, Tabular UI, Excel, or DB connections</p>
+        </div>
+      </div>
+      <div class="db-badges" aria-label="Supported Databases">
+        <span class="db-badge">SQLite</span>
+        <span class="db-badge">MySQL</span>
+        <span class="db-badge">SQL Server</span>
+        <span class="db-badge">Oracle</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace wizard-layout">
+    <!-- ==================== LEFT VERTICAL STEPPER ==================== -->
+    <aside class="stepper-sidebar" aria-label="Workflow Steps">
+      <div class="stepper-card">
+        <div class="stepper-title">Workflow Steps</div>
+        <nav class="vertical-steps" role="tablist" aria-orientation="vertical">
+          <button type="button" class="step-item active" data-step="source" role="tab" aria-selected="true">
+            <span class="step-indicator">1</span>
+            <span class="step-meta">
+              <span class="step-label">Schema Source</span>
+              <span class="step-desc">DDL, Tabular, Excel, or DB</span>
+              <span id="step-badge-source" class="step-badge hidden"></span>
+            </span>
+          </button>
+
+          <button type="button" class="step-item" data-step="configure" role="tab" aria-selected="false">
+            <span class="step-indicator">2</span>
+            <span class="step-meta">
+              <span class="step-label">Configure Tables</span>
+              <span class="step-desc">Rows, defaults, ranges &amp; AI</span>
+              <span id="step-badge-configure" class="step-badge hidden"></span>
+            </span>
+          </button>
+
+          <button type="button" class="step-item" data-step="options" role="tab" aria-selected="false">
+            <span class="step-indicator">3</span>
+            <span class="step-meta">
+              <span class="step-label">Generation Options</span>
+              <span class="step-desc">Seed, dates &amp; SQL format</span>
+            </span>
+          </button>
+
+          <button type="button" class="step-item" data-step="preview" role="tab" aria-selected="false">
+            <span class="step-indicator">4</span>
+            <span class="step-meta">
+              <span class="step-label">Preview &amp; Export</span>
+              <span class="step-desc">SQL, CSV, JSON &amp; checks</span>
+              <span id="preview-ready-badge" class="step-badge hidden"></span>
+            </span>
+          </button>
+        </nav>
+
+        <div class="stepper-presets">
+          <div class="stepper-presets-title">Setup Presets</div>
+          <input type="file" id="import-preset-input" accept=".json" hidden />
+          <div class="stepper-presets-btns">
+            <button type="button" id="save-preset-btn" class="btn btn-sm" title="Export schema, defaults, ranges & exclusions as JSON">Save (.json)</button>
+            <button type="button" id="load-preset-btn" class="btn btn-sm" title="Import a previously saved setup preset JSON">Load Preset</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== RIGHT STEP CONTENT AREA ==================== -->
+    <div class="step-stage">
+
+      <!-- ==================== STEP 1: SCHEMA SOURCE ==================== -->
+      <section id="step-pane-source" class="step-pane active" role="tabpanel">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>1. Choose Schema Source</h2>
+              <p class="panel-sub">Load a schema via SQL/JSON, build fields in a table, upload an Excel template, or connect to a database.</p>
+            </div>
+            <div class="tabs" role="tablist">
+              <button class="tab-btn active" data-tab="schema" role="tab" aria-selected="true">DDL / JSON</button>
+              <button class="tab-btn" data-tab="tabular" role="tab" aria-selected="false">Tabular Builder</button>
+              <button class="tab-btn" data-tab="excel" role="tab" aria-selected="false">Excel (.xlsx)</button>
+              <button class="tab-btn" data-tab="connection" role="tab" aria-selected="false">DB Connection</button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: SCHEMA INPUT -->
+          <div id="tab-schema" class="tab-content active">
+            <div class="sample-bar">
+              <span class="sample-label">Load sample:</span>
+              <button class="btn-chip" data-sample="ecommerce">E-Commerce (ANSI)</button>
+              <button class="btn-chip" data-sample="hr">HR Hierarchy (Oracle)</button>
+              <button class="btn-chip" data-sample="banking">Banking (T-SQL)</button>
+            </div>
+
+            <div class="dropzone" id="schema-dropzone">
+              <input type="file" id="schema-file-input" accept=".sql,.ddl,.json,.txt" hidden />
+              <p>Drop a <code>.sql</code>, <code>.ddl</code>, or <code>.json</code> schema file here, or <button type="button" class="link-btn" id="schema-browse-btn">browse</button></p>
+              <span class="file-name" id="schema-file-name"></span>
+            </div>
+
+            <label class="field-label" for="schema-textarea">SQL DDL or JSON Schema</label>
+            <textarea id="schema-textarea" class="code-input" spellcheck="false" placeholder="Paste CREATE TABLE statements (SQLite, MySQL, SQL Server, Oracle, or ANSI SQL) or JSON schema..."></textarea>
+
+            <div class="step-footer-row">
+              <button id="clear-schema-btn" class="btn btn-ghost">Clear</button>
+              <button id="parse-schema-btn" class="btn btn-primary">Parse Schema &amp; Continue →</button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: TABULAR FIELD BUILDER -->
+          <div id="tab-tabular" class="tab-content">
+            <div class="builder-toolbar">
+              <div class="builder-table-tabs" id="builder-table-tabs" role="tablist" aria-label="Builder Tables"></div>
+              <div class="builder-toolbar-actions">
+                <button type="button" id="builder-add-table-btn" class="btn-chip">+ Add Table</button>
+                <button type="button" id="builder-import-btn" class="btn-chip" title="Load currently parsed tables into the tabular builder">Import from Parsed Schema</button>
+              </div>
+            </div>
+
+            <div class="builder-meta-row">
+              <div class="builder-table-name-group">
+                <label class="field-label" for="builder-table-name">Table Name</label>
+                <input type="text" id="builder-table-name" class="builder-input builder-table-name-input" placeholder="e.g. customers" spellcheck="false" />
+              </div>
+              <button type="button" id="builder-delete-table-btn" class="btn btn-sm btn-ghost btn-danger-ghost" title="Remove this table">Remove Table</button>
+            </div>
+
+            <div class="builder-table-wrap">
+              <table class="data-table builder-table" aria-label="Table fields definition">
+                <thead>
+                  <tr>
+                    <th class="col-idx">#</th>
+                    <th>Field Name</th>
+                    <th>Data Type</th>
+                    <th>Size / Precision</th>
+                    <th class="col-center" title="Primary Key">PK</th>
+                    <th class="col-center" title="Not Null">Not Null</th>
+                    <th class="col-center" title="Unique">Unique</th>
+                    <th>Default</th>
+                    <th class="col-act"></th>
+                  </tr>
+                </thead>
+                <tbody id="builder-fields-tbody"></tbody>
+              </table>
+            </div>
+
+            <div class="builder-footer-bar">
+              <button type="button" id="builder-add-field-btn" class="btn btn-sm">+ Add Field</button>
+              <span class="builder-tip">Tip: Press <code>Enter</code> in any field row to add a new field.</span>
+            </div>
+
+            <div class="step-footer-row">
+              <button type="button" id="clear-tabular-btn" class="btn btn-ghost">Reset Table</button>
+              <button type="button" id="parse-tabular-btn" class="btn btn-primary">Apply Fields &amp; Continue →</button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: EXCEL TEMPLATE UPLOAD -->
+          <div id="tab-excel" class="tab-content">
+            <div class="excel-template-card">
+              <div class="excel-template-info">
+                <strong>Step 1: Download Schema Template</strong>
+                <p>Get the pre-formatted <code>schema_template.xlsx</code> with sample tables, Data Type dropdowns, and an Instructions sheet.</p>
+              </div>
+              <button type="button" id="download-excel-template-btn" class="btn btn-sm btn-primary">Download Excel Template (.xlsx)</button>
+            </div>
+
+            <label class="field-label">Step 2: Upload Filled Excel Template</label>
+            <div class="dropzone" id="excel-dropzone">
+              <input type="file" id="excel-file-input" accept=".xlsx" hidden />
+              <p>Drop your completed <code>.xlsx</code> schema template here, or <button type="button" class="link-btn" id="excel-browse-btn">browse</button></p>
+              <span class="file-name" id="excel-file-name"></span>
+            </div>
+
+            <div class="hint-box">
+              <strong>Template columns:</strong> <code>Table Name</code>, <code>Field Name</code>, <code>Data Type</code>, <code>Size / Precision</code>, <code>Primary Key</code>, <code>Not Null</code>, <code>Unique</code>, <code>Default</code>, <code>References (Table.Column)</code>.
+            </div>
+
+            <div class="step-footer-row">
+              <button type="button" id="clear-excel-btn" class="btn btn-ghost">Clear</button>
+              <button type="button" id="parse-excel-btn" class="btn btn-primary" disabled>Upload &amp; Continue →</button>
+            </div>
+          </div>
+
+          <!-- SUB-TAB: CONNECTION STRING FILE -->
+          <div id="tab-connection" class="tab-content">
+            <div class="sample-bar">
+              <span class="sample-label">Quick test:</span>
+              <button class="btn-chip" id="load-sample-conn-btn">Load Sample SQLite connection.env</button>
+            </div>
+
+            <div class="dropzone" id="conn-dropzone">
+              <input type="file" id="conn-file-input" accept=".env,.json,.ini,.conf,.txt,.conn,.properties" hidden />
+              <p>Drop a connection file (<code>.env</code>, <code>.json</code>, <code>.ini</code>, <code>.txt</code>), or <button type="button" class="link-btn" id="conn-browse-btn">browse</button></p>
+              <span class="file-name" id="conn-file-name"></span>
+            </div>
+
+            <label class="field-label" for="conn-textarea">Connection String / File Content</label>
+            <textarea id="conn-textarea" class="code-input code-input-sm" spellcheck="false" placeholder="Examples:
+DATABASE_URL=sqlite://./samples/ecommerce.sqlite
+mysql://user:pass@localhost:3306/shop
+Server=localhost;Database=AppDB;User Id=sa;Password=secret;
+oracle://scott:tiger@localhost:1521/ORCL"></textarea>
+
+            <div class="hint-box">
+              <strong>Built-in SQLite introspection</strong> works out of the box via Node.js. For live MySQL, SQL Server, or Oracle introspection, install the matching driver (<code>mysql2</code>, <code>mssql</code>, or <code>oracledb</code>).
+            </div>
+
+            <div class="step-footer-row">
+              <button id="clear-conn-btn" class="btn btn-ghost">Clear</button>
+              <button id="parse-conn-btn" class="btn btn-primary">Connect &amp; Continue →</button>
+            </div>
+          </div>
+
+          <div id="input-alert" class="alert hidden" role="alert"></div>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 2: CONFIGURE TABLES & FIELDS ==================== -->
+      <section id="step-pane-configure" class="step-pane" role="tabpanel">
+        <div id="empty-tables-state" class="panel empty-state">
+          <p>No schema loaded yet. Start on <strong>Step 1: Schema Source</strong> to parse DDL, build fields, upload Excel, or connect to a database.</p>
+          <button type="button" class="btn btn-primary" data-go-step="source" style="margin-top: 12px;">← Go to Step 1: Schema Source</button>
+        </div>
+
+        <div id="schema-inspector" class="panel hidden">
+          <div class="inspector-header">
+            <div>
+              <h2>2. Configure Tables, Defaults &amp; Ranges (<span id="selected-table-count">0</span> / <span id="table-count">0</span> selected)</h2>
+              <p class="order-hint">Insertion order: <span id="insertion-order"></span></p>
+            </div>
+            <div class="inspector-actions">
+              <button type="button" id="expand-all-tables-btn" class="btn-chip">Expand All</button>
+              <button type="button" id="collapse-all-tables-btn" class="btn-chip">Collapse All</button>
+              <button type="button" id="apply-default-rows-btn" class="btn-chip">Apply Default Rows</button>
+            </div>
+          </div>
+
+          <div class="tree-toolbar">
+            <label class="tree-root-toggle" title="Select or deselect all tables">
+              <input type="checkbox" id="tree-master-checkbox" checked />
+              <span class="tree-root-label">All Tables</span>
+            </label>
+            <input type="search" id="table-filter-input" class="tree-search" placeholder="Filter tables..." aria-label="Filter tables" />
+          </div>
+
+          <div id="tables-list" class="tree-list" role="tree" aria-label="Database Tables"></div>
+
+          <!-- COLLAPSIBLE GEMINI AI ASSISTANT -->
+          <details id="ai-panel" class="ai-accordion">
+            <summary class="ai-accordion-summary">
+              <span>✨ Gemini AI Assistant <span class="subtitle" style="margin-left:6px;">(optional column enrichment &amp; natural-language rules)</span></span>
+              <span id="ai-status-badge" class="live-badge warn">Checking Gemini...</span>
+            </summary>
+            <div class="ai-accordion-body">
+              <div class="ai-controls-row">
+                <button type="button" id="ai-enrich-btn" class="btn btn-ai" disabled title="Generates realistic value pools for unmatched string columns via Gemini and caches them permanently in SQLite">
+                  ✨ AI Enrich Unknown Columns
+                </button>
+                <div class="ai-rules-group">
+                  <input type="text" id="ai-rules-input" class="ai-rules-input" placeholder='e.g. "Set Age 20-65, EstimatedCost 100-800, IsActive true, exclude config"' />
+                  <button type="button" id="ai-rules-btn" class="btn btn-sm btn-primary" disabled>Apply AI Rules</button>
+                </div>
+              </div>
+              <div id="ai-alert" class="alert hidden" role="alert"></div>
+            </div>
+          </details>
+
+          <div class="step-footer-row">
+            <button type="button" class="btn btn-ghost" data-go-step="source">← Back: Schema Source</button>
+            <button type="button" id="next-to-options-btn" class="btn btn-primary" data-go-step="options">Next: Generation Options →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 3: GENERATION OPTIONS ==================== -->
+      <section id="step-pane-options" class="step-pane" role="tabpanel">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>3. Generation Options</h2>
+              <p class="panel-sub">Set row defaults, randomness seed, date formats, and SQL script options.</p>
+            </div>
+            <span id="options-table-summary" class="live-badge warn">No tables loaded</span>
+          </div>
+
+          <div class="config-grid">
+            <div class="config-item">
+              <label for="opt-rows">Default Rows / Table</label>
+              <input type="number" id="opt-rows" min="1" max="100000" value="10" />
+            </div>
+            <div class="config-item">
+              <label for="opt-seed">Random Seed</label>
+              <input type="number" id="opt-seed" value="42" />
+            </div>
+            <div class="config-item">
+              <label for="opt-null-prob">NULL % (Nullable Cols)</label>
+              <input type="number" id="opt-null-prob" min="0" max="50" value="8" />
+            </div>
+            <div class="config-item">
+              <label for="opt-date-mode">Date / Timestamp Format</label>
+              <select id="opt-date-mode">
+                <option value="iso" selected>Universal ISO-8601 ('YYYY-MM-DD')</option>
+                <option value="ansi-literal">Strict ANSI-92 (DATE 'YYYY-MM-DD')</option>
+              </select>
+            </div>
+            <div class="config-item">
+              <label for="opt-ident-style">Identifier Style</label>
+              <select id="opt-ident-style">
+                <option value="unquoted" selected>Unquoted ANSI (Universal)</option>
+                <option value="double">Double-Quoted ANSI ("col")</option>
+              </select>
+            </div>
+            <div class="config-item">
+              <label for="opt-date-min">Global Date Range (From / To)</label>
+              <div class="range-pair">
+                <input type="date" id="opt-date-min" title="Global start date for date/timestamp columns" />
+                <input type="date" id="opt-date-max" title="Global end date for date/timestamp columns" />
+              </div>
+            </div>
+            <div class="config-item config-checks config-checks-wide">
+              <label class="checkbox-label"><input type="checkbox" id="opt-comments" checked /> Header comments</label>
+              <label class="checkbox-label"><input type="checkbox" id="opt-delete" /> DELETE cleanup header</label>
+              <label class="checkbox-label"><input type="checkbox" id="opt-commit" checked /> Append COMMIT;</label>
+              <label class="checkbox-label"><input type="checkbox" id="opt-inferred-fk" checked /> Enforce inferred FKs</label>
+              <label class="checkbox-label"><input type="checkbox" id="opt-schema-defaults" checked /> Use schema DEFAULTs</label>
+            </div>
+          </div>
+
+          <div class="step-footer-row">
+            <button type="button" class="btn btn-ghost" data-go-step="configure">← Back: Configure Tables</button>
+            <div class="generate-actions-right">
+              <span id="gen-summary" class="gen-summary"></span>
+              <button id="load-db-btn" class="btn btn-warn hidden" disabled title="Insert generated dummy data directly into the connected database">Move Data to Database</button>
+              <button id="generate-btn" class="btn btn-accent" disabled>Generate ANSI SQL &amp; Preview →</button>
+            </div>
+          </div>
+          <div id="db-load-alert" class="alert hidden" role="alert"></div>
+        </div>
+      </section>
+
+      <!-- ==================== STEP 4: PREVIEW & EXPORT ==================== -->
+      <section id="step-pane-preview" class="step-pane" role="tabpanel">
+        <div id="empty-output" class="panel empty-state">
+          <p>No SQL generated yet. Configure your tables and options, then click <strong>Generate ANSI SQL &amp; Preview</strong>.</p>
+          <button type="button" id="go-to-setup-btn" class="btn btn-primary" style="margin-top: 12px;">← Go to Step 3: Generation Options</button>
+        </div>
+
+        <div id="preview-workspace" class="hidden">
+          <!-- TOP ACTION BAR -->
+          <div class="panel preview-header-bar">
+            <div class="preview-scope-bar">
+              <div class="scope-picker">
+                <label for="scope-table-select">Scope:</label>
+                <select id="scope-table-select"></select>
+              </div>
+              <span id="preview-summary-text" class="gen-summary"></span>
+            </div>
+            <div class="export-actions">
+              <button id="preview-load-db-btn" class="btn btn-sm btn-warn hidden" title="Insert generated dummy data directly into the connected database">Move Data to DB</button>
+              <button id="copy-sql-btn" class="btn btn-sm">Copy SQL</button>
+              <button id="download-sql-btn" class="btn btn-sm btn-primary" title="Streams full SQL directly from server">Download .sql</button>
+              <button id="download-csv-btn" class="btn btn-sm" title="Streams CSV directly from server">Download .csv</button>
+              <button id="download-json-btn" class="btn btn-sm">Download .json</button>
+            </div>
+          </div>
+          <div id="preview-db-load-alert" class="alert hidden" role="alert" style="margin-top:0;"></div>
+
+          <!-- OUTPUT VIEWER PANEL (WITH INTEGRATED DIAGNOSTICS TAB) -->
+          <div id="output-section" class="panel">
+            <div class="output-toolbar">
+              <div class="tabs" role="tablist">
+                <button class="tab-btn active" data-out-tab="sql">ANSI SQL Script</button>
+                <button class="tab-btn" data-out-tab="preview">Tabular Data Preview</button>
+                <button class="tab-btn" data-out-tab="checks">Relationships &amp; Compatibility</button>
+              </div>
+              <span id="scope-caption" class="scope-caption"></span>
+            </div>
+
+            <div id="out-tab-sql" class="out-tab-content active">
+              <pre class="sql-output"><code id="sql-code"></code></pre>
+            </div>
+
+            <div id="out-tab-preview" class="out-tab-content">
+              <div id="preview-table-controls" class="preview-controls">
+                <label for="preview-table-select">Preview Table:</label>
+                <select id="preview-table-select"></select>
+              </div>
+              <div id="preview-table-wrap" class="preview-table-wrap"></div>
+            </div>
+
+            <div id="out-tab-checks" class="out-tab-content">
+              <div class="diagnostics-grid">
+                <div id="relationships-section" class="compat-section hidden">
+                  <div class="compat-header">
+                    <h3>Table Relationships &amp; Reference Key Check</h3>
+                    <span id="rel-summary-badge" class="live-badge ok"></span>
+                  </div>
+                  <div id="relationships-list" class="rel-list"></div>
+                </div>
+
+                <div id="compat-section" class="compat-section hidden">
+                  <div class="compat-header">
+                    <h3>Cross-Database Compatibility</h3>
+                    <span id="sqlite-live-badge" class="live-badge"></span>
+                  </div>
+                  <div id="compat-grid" class="compat-grid"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="step-footer-row">
+              <button type="button" id="back-to-setup-btn" class="btn btn-ghost">← Edit Generation Options</button>
+              <button type="button" class="btn btn-ghost" data-go-step="configure">Edit Tables &amp; Defaults</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

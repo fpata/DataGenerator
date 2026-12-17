@@ -1,0 +1,13 @@
+services:
+  ansi-sql-generator:
+    build: .
+    container_name: ansi-sql-generator
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+    ports:
+      - "127.0.0.1:${PORT:-3000}:3000"
+    volumes:
+      - ./samples:/app/samples

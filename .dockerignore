@@ -1,0 +1,10 @@
+node_modules
+.git
+.gitignore
+.env
+samples/*.sqlite
+samples/*.sqlite-*
+test
+deploy
+*.log
+.DS_Store
