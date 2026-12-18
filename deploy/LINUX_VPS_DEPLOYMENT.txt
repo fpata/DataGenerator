@@ -1,0 +1,166 @@
+================================================================================
+ANSI SQL DATA GENERATOR - LINUX VPS DEPLOYMENT GUIDE (WITH EXISTING CADDY)
+================================================================================
+
+Target App Directory : /opt/ansi-sql-generator
+Systemd Service      : ansi-sql-generator.service
+Default Domain       : mockdata.pioneerautomations.tech
+Suggested Local Port : 3001 (avoid port conflict with existing Caddy site)
+Requirements         : Ubuntu/Debian Linux VPS, Node.js 22+, existing Caddy
+
+
+--------------------------------------------------------------------------------
+STEP 1: CONFIGURE DNS
+--------------------------------------------------------------------------------
+In your DNS provider, create an A record for your domain/subdomain:
+
+  Type  : A
+  Host  : mockdata   (for mockdata.pioneerautomations.tech)
+  Value : <YOUR_VPS_PUBLIC_IP>
+
+Wait for DNS propagation (usually 1-5 minutes). Caddy will automatically
+provision and renew the HTTPS (Let's Encrypt) certificate once ports 80 & 443
+are reachable.
+
+
+--------------------------------------------------------------------------------
+STEP 2: CHECK EXISTING SITE & PORTS ON THE VPS
+--------------------------------------------------------------------------------
+SSH into your Linux VPS and check your existing Caddyfile and listening ports
+so you do not overwrite or conflict with your existing website:
+
+  ssh <user>@<YOUR_VPS_PUBLIC_IP>
+  sudo cat /etc/caddy/Caddyfile
+  sudo ss -tulpn | grep LISTEN
+
+Note the port used by your existing website (e.g., 3000) and choose a free port
+for Data Generator (this guide uses 3001).
+
+
+--------------------------------------------------------------------------------
+STEP 3: UPLOAD OR CLONE THE PROJECT TO THE VPS
+--------------------------------------------------------------------------------
+Option A - Clone from Git directly on the VPS:
+
+  git clone <YOUR_GIT_REPO_URL> ~/DataGenerator
+  cd ~/DataGenerator
+
+Option B - Copy from your local machine using rsync (run on local machine):
+
+  rsync -avz --exclude node_modules --exclude .git --exclude .env \
+    ./ <user>@<YOUR_VPS_PUBLIC_IP>:~/DataGenerator/
+
+
+--------------------------------------------------------------------------------
+STEP 4: RUN THE AUTOMATED VPS SETUP SCRIPT
+--------------------------------------------------------------------------------
+On the VPS, from inside ~/DataGenerator, run:
+
+  cd ~/DataGenerator
+  sudo bash deploy/setup-vps.sh
+
+What this script does automatically:
+  1. Installs Node.js 22 LTS if not already installed.
+  2. Creates a dedicated non-login system user: datagenerator.
+  3. Copies application files into /opt/ansi-sql-generator.
+  4. Installs production npm dependencies (npm ci --omit=dev).
+  5. Creates /opt/ansi-sql-generator/.env from .env.example (if missing).
+  6. Seeds the SQLite faker dictionary (data/dictionaries.sqlite).
+  7. Installs, enables, and starts the systemd service (ansi-sql-generator).
+
+
+--------------------------------------------------------------------------------
+STEP 5: CONFIGURE PRODUCTION .env AND RESTART SERVICE
+--------------------------------------------------------------------------------
+Edit the environment file on the VPS:
+
+  sudo nano /opt/ansi-sql-generator/.env
+
+Verify/update at least these settings:
+
+  HOST=127.0.0.1
+  PORT=3001
+  BLOCK_PRIVATE_DB_HOSTS=true
+
+  # Optional: enable Gemini AI Assistant (leave blank to disable)
+  GEMINI_API_KEY=
+
+  # Optional: protect the app with HTTP Basic Auth (leave blank for public)
+  AUTH_USERNAME=
+  AUTH_PASSWORD=
+
+Save the file, restart the service, and verify the local health endpoint:
+
+  sudo systemctl restart ansi-sql-generator
+  sudo systemctl status ansi-sql-generator
+  curl -fsS http://127.0.0.1:3001/api/health
+
+
+--------------------------------------------------------------------------------
+STEP 6: ADD SITE BLOCK TO EXISTING /etc/caddy/Caddyfile
+--------------------------------------------------------------------------------
+IMPORTANT: Append this block to the bottom of /etc/caddy/Caddyfile.
+Do NOT delete or overwrite your existing website's Caddy block.
+
+  sudo nano /etc/caddy/Caddyfile
+
+Append the following (make sure 3001 matches PORT in .env):
+
+  mockdata.pioneerautomations.tech {
+      encode zstd gzip
+
+      request_body {
+          max_size 30MB
+      }
+
+      reverse_proxy 127.0.0.1:3001 {
+          flush_interval -1
+
+          transport http {
+              dial_timeout 30s
+              response_header_timeout 120s
+              read_timeout 120s
+              write_timeout 120s
+          }
+      }
+  }
+
+Validate the Caddyfile syntax and reload Caddy (zero downtime):
+
+  sudo caddy validate --config /etc/caddy/Caddyfile
+  sudo systemctl reload caddy
+
+
+--------------------------------------------------------------------------------
+STEP 7: VERIFY FIREWALL & PUBLIC HTTPS ACCESS
+--------------------------------------------------------------------------------
+If UFW firewall is enabled, ensure ports 80 and 443 are allowed (do NOT expose
+port 3001 publicly; it is bound to 127.0.0.1 and proxied by Caddy):
+
+  sudo ufw status
+
+Verify the live HTTPS site and health check:
+
+  curl -fsS https://mockdata.pioneerautomations.tech/api/health
+
+Open https://mockdata.pioneerautomations.tech in your browser.
+
+
+--------------------------------------------------------------------------------
+STEP 8: USEFUL MAINTENANCE & REDEPLOYMENT COMMANDS
+--------------------------------------------------------------------------------
+View live application logs:
+  sudo journalctl -u ansi-sql-generator -f
+
+Restart application:
+  sudo systemctl restart ansi-sql-generator
+
+View Caddy logs (if TLS/HTTPS or routing has issues):
+  sudo journalctl -u caddy -n 50 --no-pager
+
+Redeploy future updates (preserves existing /opt/ansi-sql-generator/.env):
+  cd ~/DataGenerator
+  git pull
+  sudo bash deploy/setup-vps.sh
+  sudo systemctl restart ansi-sql-generator
+================================================================================

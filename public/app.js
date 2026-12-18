@@ -1840,6 +1840,40 @@
   parseConnBtn.addEventListener('click', handleParseConnection);
   generateBtn.addEventListener('click', handleGenerate);
 
+  // User Guide modal
+  const openGuideBtn = document.getElementById('open-guide-btn');
+  const userGuideModal = document.getElementById('user-guide-modal');
+  const closeGuideBtn = document.getElementById('close-guide-btn');
+  const closeGuideFooterBtn = document.getElementById('close-guide-footer-btn');
+
+  function openUserGuide() {
+    if (!userGuideModal) return;
+    userGuideModal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    if (closeGuideBtn) closeGuideBtn.focus();
+  }
+
+  function closeUserGuide() {
+    if (!userGuideModal) return;
+    userGuideModal.classList.add('hidden');
+    document.body.style.overflow = '';
+    if (openGuideBtn) openGuideBtn.focus();
+  }
+
+  if (openGuideBtn) openGuideBtn.addEventListener('click', openUserGuide);
+  if (closeGuideBtn) closeGuideBtn.addEventListener('click', closeUserGuide);
+  if (closeGuideFooterBtn) closeGuideFooterBtn.addEventListener('click', closeUserGuide);
+  if (userGuideModal) {
+    userGuideModal.addEventListener('click', (e) => {
+      if (e.target === userGuideModal) closeUserGuide();
+    });
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && userGuideModal && !userGuideModal.classList.contains('hidden')) {
+      closeUserGuide();
+    }
+  });
+
   loadAppConfig()
     .then(loadSamples)
     .then(async () => {

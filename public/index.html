@@ -20,6 +20,11 @@
           <p class="subtitle">Cross-database dummy data from DDL, Tabular UI, Excel, or DB connections</p>
         </div>
       </div>
+      <div class="header-links">
+        <button type="button" id="open-guide-btn" class="btn-contact" title="Step-by-step guide to navigate and use the app">
+          📖 User Guide
+        </button>
+      </div>
     </div>
   </header>
 
@@ -483,6 +488,80 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
       </div>
     </div>
   </footer>
+
+  <!-- ==================== USER GUIDE MODAL ==================== -->
+  <div id="user-guide-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="user-guide-title">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="user-guide-title">User Guide — How to Use Data Generator</h2>
+          <p class="panel-sub">Follow the 4-step workflow on the left sidebar to generate cross-database dummy data.</p>
+        </div>
+        <button type="button" id="close-guide-btn" class="modal-close" aria-label="Close User Guide">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="guide-step">
+          <div class="guide-step-num">1</div>
+          <div class="guide-step-content">
+            <h3>Choose Schema Source</h3>
+            <p>Select one of the 4 tabs in the right pane to load your tables:</p>
+            <ul class="guide-list">
+              <li><strong>DDL / JSON</strong>: Try a built-in sample (<em>E-Commerce</em>, <em>HR Hierarchy</em>, <em>Banking</em>), drop/browse a <code>.sql</code>, <code>.ddl</code>, or <code>.json</code> file, or paste <code>CREATE TABLE</code> statements, then click <strong>Parse Schema &amp; Continue</strong>.</li>
+              <li><strong>Tabular Builder</strong>: Visually add tables and fields (press <code>Enter</code> to add rows), set types, PK, Not Null, Unique, and Defaults, then click <strong>Apply Fields &amp; Continue</strong>.</li>
+              <li><strong>Excel (.xlsx)</strong>: Download <code>schema_template.xlsx</code>, fill in your tables/columns/foreign keys, upload it, and click <strong>Upload &amp; Continue</strong>.</li>
+              <li><strong>DB Connection</strong>: Load the sample SQLite file or paste a connection string (<code>sqlite://</code>, <code>mysql://</code>, SQL Server, or <code>oracle://</code>), then click <strong>Connect &amp; Continue</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-num">2</div>
+          <div class="guide-step-content">
+            <h3>Configure Tables, Defaults &amp; Ranges</h3>
+            <ul class="guide-list">
+              <li>Review the automatically resolved <strong>Insertion order</strong> (parents before children for foreign-key integrity).</li>
+              <li>Check/uncheck tables to include or exclude them, filter by name, or override row counts per table.</li>
+              <li>Expand any table to configure per-column <strong>defaults</strong>, <strong>min/max ranges</strong> (numbers, dates, times), and <strong>max lengths</strong>.</li>
+              <li><em>Optional</em>: Expand <strong>✨ Gemini AI Assistant</strong> to enrich unknown string columns or apply natural-language rules (when configured on the server).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-num">3</div>
+          <div class="guide-step-content">
+            <h3>Generation Options</h3>
+            <ul class="guide-list">
+              <li>Set <strong>Default Rows / Table</strong>, a <strong>Random Seed</strong> (for reproducible datasets), <strong>NULL %</strong>, <strong>Date Format</strong> (ISO-8601 or ANSI-92), <strong>Identifier Style</strong>, and a <strong>Global Date Range</strong>.</li>
+              <li>Toggle script options: <strong>Header comments</strong>, <strong>DELETE cleanup header</strong>, <strong>Append COMMIT;</strong>, <strong>Enforce inferred FKs</strong>, and <strong>Use schema DEFAULTs</strong>.</li>
+              <li>Click <strong>Generate ANSI SQL &amp; Preview →</strong> (or <strong>Move Data to Database</strong> if connected to a live DB).</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-step">
+          <div class="guide-step-num">4</div>
+          <div class="guide-step-content">
+            <h3>Preview, Verify &amp; Export</h3>
+            <ul class="guide-list">
+              <li>Use the <strong>Scope</strong> selector to view or export all tables or a single table.</li>
+              <li>Switch between <strong>ANSI SQL Script</strong>, <strong>Tabular Data Preview</strong>, and <strong>Relationships &amp; Compatibility</strong> (live SQLite FK check + MySQL / SQL Server / Oracle compatibility).</li>
+              <li>Export using <strong>Copy SQL</strong>, <strong>Download .sql</strong>, <strong>Download .csv</strong>, <strong>Download .json</strong>, or <strong>Move Data to DB</strong>.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="guide-tip">
+          <strong>Tip — Setup Presets:</strong> Use <strong>Save (.json)</strong> and <strong>Load Preset</strong> in the left sidebar to save and reuse your schema, row counts, defaults, ranges, and exclusions anytime.
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="close-guide-footer-btn" class="btn btn-primary">Got it</button>
+      </div>
+    </div>
+  </div>
 
   <script src="/app.js"></script>
 </body>
