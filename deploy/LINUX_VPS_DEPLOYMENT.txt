@@ -1,85 +1,72 @@
 ================================================================================
-ANSI SQL DATA GENERATOR - LINUX VPS DEPLOYMENT GUIDE (WITH EXISTING CADDY)
+ANSI SQL DATA GENERATOR - LINUX VPS DEPLOYMENT GUIDE (DOCKER + /opt/caddy-proxy)
 ================================================================================
 
-Target App Directory : /opt/ansi-sql-generator
-Systemd Service      : ansi-sql-generator.service
-Default Domain       : mockdata.pioneerautomations.tech
-Suggested Local Port : 3001 (avoid port conflict with existing Caddy site)
-Requirements         : Ubuntu/Debian Linux VPS, Node.js 22+, existing Caddy
+Target App Directory : /opt/data-generator
+Container Name       : data-generator (internal port 3000)
+Shared Docker Network: web-proxy (same network used by autoclean-app & Caddy)
+Caddy Directory      : /opt/caddy-proxy
+Caddyfile Path       : /opt/caddy-proxy/Caddyfile
+Caddy Compose Path   : /opt/caddy-proxy/docker-compose.yml
+Domain               : mockdata.pioneerautomations.tech
 
 
 --------------------------------------------------------------------------------
 STEP 1: CONFIGURE DNS
 --------------------------------------------------------------------------------
-In your DNS provider, create an A record for your domain/subdomain:
+In your DNS provider, create an A record for your subdomain:
 
   Type  : A
   Host  : mockdata   (for mockdata.pioneerautomations.tech)
   Value : <YOUR_VPS_PUBLIC_IP>
 
-Wait for DNS propagation (usually 1-5 minutes). Caddy will automatically
-provision and renew the HTTPS (Let's Encrypt) certificate once ports 80 & 443
-are reachable.
+(Optional) If you also want www.mockdata.pioneerautomations.tech to redirect,
+add an A record for "www.mockdata" pointing to <YOUR_VPS_PUBLIC_IP>.
 
 
 --------------------------------------------------------------------------------
-STEP 2: CHECK EXISTING SITE & PORTS ON THE VPS
+STEP 2: VERIFY EXISTING CADDY PROXY & DOCKER NETWORK ON THE VPS
 --------------------------------------------------------------------------------
-SSH into your Linux VPS and check your existing Caddyfile and listening ports
-so you do not overwrite or conflict with your existing website:
+SSH into your Linux VPS and verify the Caddy container and web-proxy network:
 
   ssh <user>@<YOUR_VPS_PUBLIC_IP>
-  sudo cat /etc/caddy/Caddyfile
-  sudo ss -tulpn | grep LISTEN
+  cd /opt/caddy-proxy
+  docker compose ps
+  docker network ls | grep web-proxy
 
-Note the port used by your existing website (e.g., 3000) and choose a free port
-for Data Generator (this guide uses 3001).
+Confirm you see the running Caddy container (note its service name, usually
+"caddy") and the "web-proxy" Docker network.
 
 
 --------------------------------------------------------------------------------
-STEP 3: UPLOAD OR CLONE THE PROJECT TO THE VPS
+STEP 3: UPLOAD OR CLONE THE PROJECT TO /opt/data-generator
 --------------------------------------------------------------------------------
 Option A - Clone from Git directly on the VPS:
 
-  git clone <YOUR_GIT_REPO_URL> ~/DataGenerator
-  cd ~/DataGenerator
+  sudo mkdir -p /opt/data-generator
+  sudo chown -R $USER:$USER /opt/data-generator
+  git clone https://github.com/fpata/DataGenerator.git /opt/data-generator
+  cd /opt/data-generator
 
 Option B - Copy from your local machine using rsync (run on local machine):
 
   rsync -avz --exclude node_modules --exclude .git --exclude .env \
-    ./ <user>@<YOUR_VPS_PUBLIC_IP>:~/DataGenerator/
+    ./ <user>@<YOUR_VPS_PUBLIC_IP>:/opt/data-generator/
 
 
 --------------------------------------------------------------------------------
-STEP 4: RUN THE AUTOMATED VPS SETUP SCRIPT
+STEP 4: CONFIGURE /opt/data-generator/.env
 --------------------------------------------------------------------------------
-On the VPS, from inside ~/DataGenerator, run:
+Create and edit the .env file on the VPS:
 
-  cd ~/DataGenerator
-  sudo bash deploy/setup-vps.sh
+  cd /opt/data-generator
+  cp .env.example .env
+  nano .env
 
-What this script does automatically:
-  1. Installs Node.js 22 LTS if not already installed.
-  2. Creates a dedicated non-login system user: datagenerator.
-  3. Copies application files into /opt/ansi-sql-generator.
-  4. Installs production npm dependencies (npm ci --omit=dev).
-  5. Creates /opt/ansi-sql-generator/.env from .env.example (if missing).
-  6. Seeds the SQLite faker dictionary (data/dictionaries.sqlite).
-  7. Installs, enables, and starts the systemd service (ansi-sql-generator).
+Verify/update these settings for Docker + production VPS:
 
-
---------------------------------------------------------------------------------
-STEP 5: CONFIGURE PRODUCTION .env AND RESTART SERVICE
---------------------------------------------------------------------------------
-Edit the environment file on the VPS:
-
-  sudo nano /opt/ansi-sql-generator/.env
-
-Verify/update at least these settings:
-
-  HOST=127.0.0.1
-  PORT=3001
+  HOST=0.0.0.0
+  PORT=3000
   BLOCK_PRIVATE_DB_HOSTS=true
 
   # Optional: enable Gemini AI Assistant (leave blank to disable)
@@ -89,33 +76,88 @@ Verify/update at least these settings:
   AUTH_USERNAME=
   AUTH_PASSWORD=
 
-Save the file, restart the service, and verify the local health endpoint:
 
-  sudo systemctl restart ansi-sql-generator
-  sudo systemctl status ansi-sql-generator
-  curl -fsS http://127.0.0.1:3001/api/health
+--------------------------------------------------------------------------------
+STEP 5: CONFIGURE /opt/data-generator/docker-compose.yml FOR web-proxy
+--------------------------------------------------------------------------------
+Update /opt/data-generator/docker-compose.yml so the container joins the
+existing external "web-proxy" network (just like autoclean-app). No host port
+needs to be published because Caddy routes directly to data-generator:3000.
+
+  nano /opt/data-generator/docker-compose.yml
+
+Use the following configuration (top-level keys services/volumes/networks
+must start at column 0 with NO leading spaces):
+
+---
+services:
+  app:
+    build: .
+    container_name: data-generator
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - HOST=0.0.0.0
+      - PORT=3000
+    expose:
+      - "3000"
+    volumes:
+      - data_generator_samples:/app/samples
+      - data_generator_data:/app/data
+    networks:
+      - web-proxy
+
+volumes:
+  data_generator_samples:
+  data_generator_data:
+
+networks:
+  web-proxy:
+    external: true
+---
+
+Note: Named volumes (data_generator_data / data_generator_samples) automatically preserve
+the pre-seeded SQLite dictionary and node user permissions across rebuilds.
 
 
 --------------------------------------------------------------------------------
-STEP 6: ADD SITE BLOCK TO EXISTING /etc/caddy/Caddyfile
+STEP 6: BUILD AND START THE CONTAINER
 --------------------------------------------------------------------------------
-IMPORTANT: Append this block to the bottom of /etc/caddy/Caddyfile.
-Do NOT delete or overwrite your existing website's Caddy block.
+From /opt/data-generator:
 
-  sudo nano /etc/caddy/Caddyfile
+  cd /opt/data-generator
+  docker compose up -d --build
 
-Append the following (make sure 3001 matches PORT in .env):
+Verify the container is running and healthy:
+
+  docker compose ps
+  docker compose logs --tail=30
+  docker exec data-generator node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.text()).then(console.log)"
+
+
+--------------------------------------------------------------------------------
+STEP 7: ADD SITE BLOCK TO /opt/caddy-proxy/Caddyfile & RELOAD CADDY
+--------------------------------------------------------------------------------
+IMPORTANT: Append this block to the bottom of /opt/caddy-proxy/Caddyfile.
+Do NOT modify or remove the existing aidatacleaner.pioneerautomations.tech block.
+
+  sudo nano /opt/caddy-proxy/Caddyfile
+
+Append the following:
 
   mockdata.pioneerautomations.tech {
       encode zstd gzip
-
+      header {
+          X-Content-Type-Options nosniff
+          Referrer-Policy strict-origin-when-cross-origin
+          Strict-Transport-Security "max-age=31536000"
+      }
       request_body {
           max_size 30MB
       }
-
-      reverse_proxy 127.0.0.1:3001 {
+      reverse_proxy data-generator:3000 {
           flush_interval -1
-
           transport http {
               dial_timeout 30s
               response_header_timeout 120s
@@ -125,42 +167,42 @@ Append the following (make sure 3001 matches PORT in .env):
       }
   }
 
-Validate the Caddyfile syntax and reload Caddy (zero downtime):
+Validate and reload Caddy from /opt/caddy-proxy (zero downtime for existing site):
 
-  sudo caddy validate --config /etc/caddy/Caddyfile
-  sudo systemctl reload caddy
+  cd /opt/caddy-proxy
+  docker compose exec caddy caddy validate --config /etc/caddy/Caddyfile
+  docker compose exec caddy caddy reload --config /etc/caddy/Caddyfile
+
+(If your Caddy service name in /opt/caddy-proxy/docker-compose.yml is different
+from "caddy", replace "caddy" above with the service name shown by
+"docker compose ps", or run "docker compose restart".)
 
 
 --------------------------------------------------------------------------------
-STEP 7: VERIFY FIREWALL & PUBLIC HTTPS ACCESS
+STEP 8: VERIFY PUBLIC HTTPS ACCESS
 --------------------------------------------------------------------------------
-If UFW firewall is enabled, ensure ports 80 and 443 are allowed (do NOT expose
-port 3001 publicly; it is bound to 127.0.0.1 and proxied by Caddy):
-
-  sudo ufw status
-
-Verify the live HTTPS site and health check:
+Verify the live HTTPS endpoint:
 
   curl -fsS https://mockdata.pioneerautomations.tech/api/health
 
-Open https://mockdata.pioneerautomations.tech in your browser.
+Open https://mockdata.pioneerautomations.tech in your browser and also verify
+https://aidatacleaner.pioneerautomations.tech still loads normally.
 
 
 --------------------------------------------------------------------------------
-STEP 8: USEFUL MAINTENANCE & REDEPLOYMENT COMMANDS
+STEP 9: USEFUL MAINTENANCE & REDEPLOYMENT COMMANDS
 --------------------------------------------------------------------------------
-View live application logs:
-  sudo journalctl -u ansi-sql-generator -f
+View live app logs:
+  cd /opt/data-generator && docker compose logs -f
 
-Restart application:
-  sudo systemctl restart ansi-sql-generator
+Restart app:
+  cd /opt/data-generator && docker compose restart
 
-View Caddy logs (if TLS/HTTPS or routing has issues):
-  sudo journalctl -u caddy -n 50 --no-pager
+View Caddy proxy logs (if TLS or routing fails):
+  cd /opt/caddy-proxy && docker compose logs --tail=50
 
-Redeploy future updates (preserves existing /opt/ansi-sql-generator/.env):
-  cd ~/DataGenerator
+Redeploy future updates (preserves .env and SQLite dictionary volume):
+  cd /opt/data-generator
   git pull
-  sudo bash deploy/setup-vps.sh
-  sudo systemctl restart ansi-sql-generator
+  docker compose up -d --build
 ================================================================================
