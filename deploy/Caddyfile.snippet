@@ -1,0 +1,28 @@
+# Caddy reverse proxy block for mockdata.pioneerautomations.tech
+# Append this block to your existing /etc/caddy/Caddyfile (do NOT overwrite your existing site block).
+# Make sure the port below (3001) matches PORT in /opt/ansi-sql-generator/.env
+# and does not conflict with your existing website's backend port.
+#
+# Validate: sudo caddy validate --config /etc/caddy/Caddyfile
+# Reload:   sudo systemctl reload caddy
+
+mockdata.pioneerautomations.tech {
+    encode zstd gzip
+
+    # Allow large schema/JSON/Excel uploads (matches MAX_BODY_SIZE_MB)
+    request_body {
+        max_size 30MB
+    }
+
+    reverse_proxy 127.0.0.1:3001 {
+        # Stream large SQL/CSV downloads immediately without buffering
+        flush_interval -1
+
+        transport http {
+            dial_timeout 30s
+            response_header_timeout 120s
+            read_timeout 120s
+            write_timeout 120s
+        }
+    }
+}
