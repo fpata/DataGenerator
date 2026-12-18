@@ -13,10 +13,8 @@
     "ansi-sql",
     "dummy-data",
     "database",
-    "sqlite",
-    "mysql",
-    "sqlserver",
-    "oracle",
+    "data-generator",
+    "mocker",
     "schema-parser"
   ],
   "license": "MIT",
