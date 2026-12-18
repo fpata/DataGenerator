@@ -1,35 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ANSI SQL Dummy Data Generator — SQLite · MySQL · SQL Server · Oracle</title>
+  <title>
+    ANSI SQL Dummy Data Generator — SQLite · MySQL · SQL Server · Oracle
+  </title>
   <link rel="stylesheet" href="/styles.css" />
 </head>
+
 <body>
   <header class="app-header">
     <div class="header-inner">
       <div class="brand">
         <div class="brand-icon" aria-hidden="true">SQL</div>
         <div>
-          <h1>ANSI SQL Data Generator</h1>
+          <h1>Data Generator</h1>
           <p class="subtitle">Cross-database dummy data from DDL, Tabular UI, Excel, or DB connections</p>
-        </div>
-      </div>
-      <div class="header-right">
-        <div class="db-badges" aria-label="Supported Databases">
-          <span class="db-badge">SQLite</span>
-          <span class="db-badge">MySQL</span>
-          <span class="db-badge">SQL Server</span>
-          <span class="db-badge">Oracle</span>
-        </div>
-        <div class="header-links">
-          <a href="mailto:pioneerautomations@protonmail.com?subject=ANSI%20SQL%20Data%20Generator%20Inquiry" class="btn-contact" title="Contact Pioneer Automations (pioneerautomations@protonmail.com)">
-            ✉ Contact Me
-          </a>
-          <a href="https://razorpay.me/@fakhruddinpata" target="_blank" rel="noopener noreferrer" class="btn-donate" title="Support via Razorpay">
-            ♥ Donate
-          </a>
         </div>
       </div>
     </div>
@@ -81,8 +69,10 @@
           <div class="stepper-presets-title">Setup Presets</div>
           <input type="file" id="import-preset-input" accept=".json" hidden />
           <div class="stepper-presets-btns">
-            <button type="button" id="save-preset-btn" class="btn btn-sm" title="Export schema, defaults, ranges & exclusions as JSON">Save (.json)</button>
-            <button type="button" id="load-preset-btn" class="btn btn-sm" title="Import a previously saved setup preset JSON">Load Preset</button>
+            <button type="button" id="save-preset-btn" class="btn btn-sm"
+              title="Export schema, defaults, ranges & exclusions as JSON">Save (.json)</button>
+            <button type="button" id="load-preset-btn" class="btn btn-sm"
+              title="Import a previously saved setup preset JSON">Load Preset</button>
           </div>
         </div>
       </div>
@@ -97,7 +87,8 @@
           <div class="panel-header">
             <div>
               <h2>1. Choose Schema Source</h2>
-              <p class="panel-sub">Load a schema via SQL/JSON, build fields in a table, upload an Excel template, or connect to a database.</p>
+              <p class="panel-sub">Load a schema via SQL/JSON, build fields in a table, upload an Excel template, or
+                connect to a database.</p>
             </div>
             <div class="tabs" role="tablist">
               <button class="tab-btn active" data-tab="schema" role="tab" aria-selected="true">DDL / JSON</button>
@@ -118,12 +109,14 @@
 
             <div class="dropzone" id="schema-dropzone">
               <input type="file" id="schema-file-input" accept=".sql,.ddl,.json,.txt" hidden />
-              <p>Drop a <code>.sql</code>, <code>.ddl</code>, or <code>.json</code> schema file here, or <button type="button" class="link-btn" id="schema-browse-btn">browse</button></p>
+              <p>Drop a <code>.sql</code>, <code>.ddl</code>, or <code>.json</code> schema file here, or <button
+                  type="button" class="link-btn" id="schema-browse-btn">browse</button></p>
               <span class="file-name" id="schema-file-name"></span>
             </div>
 
             <label class="field-label" for="schema-textarea">SQL DDL or JSON Schema</label>
-            <textarea id="schema-textarea" class="code-input" spellcheck="false" placeholder="Paste CREATE TABLE statements (SQLite, MySQL, SQL Server, Oracle, or ANSI SQL) or JSON schema..."></textarea>
+            <textarea id="schema-textarea" class="code-input" spellcheck="false"
+              placeholder="Paste CREATE TABLE statements (SQLite, MySQL, SQL Server, Oracle, or ANSI SQL) or JSON schema..."></textarea>
 
             <div class="step-footer-row">
               <button id="clear-schema-btn" class="btn btn-ghost">Clear</button>
@@ -137,16 +130,19 @@
               <div class="builder-table-tabs" id="builder-table-tabs" role="tablist" aria-label="Builder Tables"></div>
               <div class="builder-toolbar-actions">
                 <button type="button" id="builder-add-table-btn" class="btn-chip">+ Add Table</button>
-                <button type="button" id="builder-import-btn" class="btn-chip" title="Load currently parsed tables into the tabular builder">Import from Parsed Schema</button>
+                <button type="button" id="builder-import-btn" class="btn-chip"
+                  title="Load currently parsed tables into the tabular builder">Import from Parsed Schema</button>
               </div>
             </div>
 
             <div class="builder-meta-row">
               <div class="builder-table-name-group">
                 <label class="field-label" for="builder-table-name">Table Name</label>
-                <input type="text" id="builder-table-name" class="builder-input builder-table-name-input" placeholder="e.g. customers" spellcheck="false" />
+                <input type="text" id="builder-table-name" class="builder-input builder-table-name-input"
+                  placeholder="e.g. customers" spellcheck="false" />
               </div>
-              <button type="button" id="builder-delete-table-btn" class="btn btn-sm btn-ghost btn-danger-ghost" title="Remove this table">Remove Table</button>
+              <button type="button" id="builder-delete-table-btn" class="btn btn-sm btn-ghost btn-danger-ghost"
+                title="Remove this table">Remove Table</button>
             </div>
 
             <div class="builder-table-wrap">
@@ -175,7 +171,8 @@
 
             <div class="step-footer-row">
               <button type="button" id="clear-tabular-btn" class="btn btn-ghost">Reset Table</button>
-              <button type="button" id="parse-tabular-btn" class="btn btn-primary">Apply Fields &amp; Continue →</button>
+              <button type="button" id="parse-tabular-btn" class="btn btn-primary">Apply Fields &amp; Continue
+                →</button>
             </div>
           </div>
 
@@ -184,25 +181,31 @@
             <div class="excel-template-card">
               <div class="excel-template-info">
                 <strong>Step 1: Download Schema Template</strong>
-                <p>Get the pre-formatted <code>schema_template.xlsx</code> with sample tables, Data Type dropdowns, and an Instructions sheet.</p>
+                <p>Get the pre-formatted <code>schema_template.xlsx</code> with sample tables, Data Type dropdowns, and
+                  an Instructions sheet.</p>
               </div>
-              <button type="button" id="download-excel-template-btn" class="btn btn-sm btn-primary">Download Excel Template (.xlsx)</button>
+              <button type="button" id="download-excel-template-btn" class="btn btn-sm btn-primary">Download Excel
+                Template (.xlsx)</button>
             </div>
 
             <label class="field-label">Step 2: Upload Filled Excel Template</label>
             <div class="dropzone" id="excel-dropzone">
               <input type="file" id="excel-file-input" accept=".xlsx" hidden />
-              <p>Drop your completed <code>.xlsx</code> schema template here, or <button type="button" class="link-btn" id="excel-browse-btn">browse</button></p>
+              <p>Drop your completed <code>.xlsx</code> schema template here, or <button type="button" class="link-btn"
+                  id="excel-browse-btn">browse</button></p>
               <span class="file-name" id="excel-file-name"></span>
             </div>
 
             <div class="hint-box">
-              <strong>Template columns:</strong> <code>Table Name</code>, <code>Field Name</code>, <code>Data Type</code>, <code>Size / Precision</code>, <code>Primary Key</code>, <code>Not Null</code>, <code>Unique</code>, <code>Default</code>, <code>References (Table.Column)</code>.
+              <strong>Template columns:</strong> <code>Table Name</code>, <code>Field Name</code>,
+              <code>Data Type</code>, <code>Size / Precision</code>, <code>Primary Key</code>, <code>Not Null</code>,
+              <code>Unique</code>, <code>Default</code>, <code>References (Table.Column)</code>.
             </div>
 
             <div class="step-footer-row">
               <button type="button" id="clear-excel-btn" class="btn btn-ghost">Clear</button>
-              <button type="button" id="parse-excel-btn" class="btn btn-primary" disabled>Upload &amp; Continue →</button>
+              <button type="button" id="parse-excel-btn" class="btn btn-primary" disabled>Upload &amp; Continue
+                →</button>
             </div>
           </div>
 
@@ -215,7 +218,8 @@
 
             <div class="dropzone" id="conn-dropzone">
               <input type="file" id="conn-file-input" accept=".env,.json,.ini,.conf,.txt,.conn,.properties" hidden />
-              <p>Drop a connection file (<code>.env</code>, <code>.json</code>, <code>.ini</code>, <code>.txt</code>), or <button type="button" class="link-btn" id="conn-browse-btn">browse</button></p>
+              <p>Drop a connection file (<code>.env</code>, <code>.json</code>, <code>.ini</code>, <code>.txt</code>),
+                or <button type="button" class="link-btn" id="conn-browse-btn">browse</button></p>
               <span class="file-name" id="conn-file-name"></span>
             </div>
 
@@ -227,7 +231,9 @@ Server=localhost;Database=AppDB;User Id=sa;Password=secret;
 oracle://scott:tiger@localhost:1521/ORCL"></textarea>
 
             <div class="hint-box">
-              <strong>Built-in SQLite introspection</strong> works out of the box via Node.js. For live MySQL, SQL Server, or Oracle introspection, install the matching driver (<code>mysql2</code>, <code>mssql</code>, or <code>oracledb</code>).
+              <strong>Built-in SQLite introspection</strong> works out of the box via Node.js. For live MySQL, SQL
+              Server, or Oracle introspection, install the matching driver (<code>mysql2</code>, <code>mssql</code>, or
+              <code>oracledb</code>).
             </div>
 
             <div class="step-footer-row">
@@ -243,14 +249,17 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
       <!-- ==================== STEP 2: CONFIGURE TABLES & FIELDS ==================== -->
       <section id="step-pane-configure" class="step-pane" role="tabpanel">
         <div id="empty-tables-state" class="panel empty-state">
-          <p>No schema loaded yet. Start on <strong>Step 1: Schema Source</strong> to parse DDL, build fields, upload Excel, or connect to a database.</p>
-          <button type="button" class="btn btn-primary" data-go-step="source" style="margin-top: 12px;">← Go to Step 1: Schema Source</button>
+          <p>No schema loaded yet. Start on <strong>Step 1: Schema Source</strong> to parse DDL, build fields, upload
+            Excel, or connect to a database.</p>
+          <button type="button" class="btn btn-primary" data-go-step="source" style="margin-top: 12px;">← Go to Step 1:
+            Schema Source</button>
         </div>
 
         <div id="schema-inspector" class="panel hidden">
           <div class="inspector-header">
             <div>
-              <h2>2. Configure Tables, Defaults &amp; Ranges (<span id="selected-table-count">0</span> / <span id="table-count">0</span> selected)</h2>
+              <h2>2. Configure Tables, Defaults &amp; Ranges (<span id="selected-table-count">0</span> / <span
+                  id="table-count">0</span> selected)</h2>
               <p class="order-hint">Insertion order: <span id="insertion-order"></span></p>
             </div>
             <div class="inspector-actions">
@@ -265,7 +274,8 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
               <input type="checkbox" id="tree-master-checkbox" checked />
               <span class="tree-root-label">All Tables</span>
             </label>
-            <input type="search" id="table-filter-input" class="tree-search" placeholder="Filter tables..." aria-label="Filter tables" />
+            <input type="search" id="table-filter-input" class="tree-search" placeholder="Filter tables..."
+              aria-label="Filter tables" />
           </div>
 
           <div id="tables-list" class="tree-list" role="tree" aria-label="Database Tables"></div>
@@ -273,17 +283,21 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
           <!-- COLLAPSIBLE GEMINI AI ASSISTANT -->
           <details id="ai-panel" class="ai-accordion">
             <summary class="ai-accordion-summary">
-              <span>✨ Gemini AI Assistant <span class="subtitle" style="margin-left:6px;">(optional column enrichment &amp; natural-language rules)</span></span>
+              <span>✨ Gemini AI Assistant <span class="subtitle" style="margin-left:6px;">(optional column enrichment
+                  &amp; natural-language rules)</span></span>
               <span id="ai-status-badge" class="live-badge warn">Checking Gemini...</span>
             </summary>
             <div class="ai-accordion-body">
               <div class="ai-controls-row">
-                <button type="button" id="ai-enrich-btn" class="btn btn-ai" disabled title="Generates realistic value pools for unmatched string columns via Gemini and caches them permanently in SQLite">
+                <button type="button" id="ai-enrich-btn" class="btn btn-ai" disabled
+                  title="Generates realistic value pools for unmatched string columns via Gemini and caches them permanently in SQLite">
                   ✨ AI Enrich Unknown Columns
                 </button>
                 <div class="ai-rules-group">
-                  <input type="text" id="ai-rules-input" class="ai-rules-input" placeholder='e.g. "Set Age 20-65, EstimatedCost 100-800, IsActive true, exclude config"' />
-                  <button type="button" id="ai-rules-btn" class="btn btn-sm btn-primary" disabled>Apply AI Rules</button>
+                  <input type="text" id="ai-rules-input" class="ai-rules-input"
+                    placeholder='e.g. "Set Age 20-65, EstimatedCost 100-800, IsActive true, exclude config"' />
+                  <button type="button" id="ai-rules-btn" class="btn btn-sm btn-primary" disabled>Apply AI
+                    Rules</button>
                 </div>
               </div>
               <div id="ai-alert" class="alert hidden" role="alert"></div>
@@ -292,7 +306,8 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
 
           <div class="step-footer-row">
             <button type="button" class="btn btn-ghost" data-go-step="source">← Back: Schema Source</button>
-            <button type="button" id="next-to-options-btn" class="btn btn-primary" data-go-step="options">Next: Generation Options →</button>
+            <button type="button" id="next-to-options-btn" class="btn btn-primary" data-go-step="options">Next:
+              Generation Options →</button>
           </div>
         </div>
       </section>
@@ -346,8 +361,10 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
               <label class="checkbox-label"><input type="checkbox" id="opt-comments" checked /> Header comments</label>
               <label class="checkbox-label"><input type="checkbox" id="opt-delete" /> DELETE cleanup header</label>
               <label class="checkbox-label"><input type="checkbox" id="opt-commit" checked /> Append COMMIT;</label>
-              <label class="checkbox-label"><input type="checkbox" id="opt-inferred-fk" checked /> Enforce inferred FKs</label>
-              <label class="checkbox-label"><input type="checkbox" id="opt-schema-defaults" checked /> Use schema DEFAULTs</label>
+              <label class="checkbox-label"><input type="checkbox" id="opt-inferred-fk" checked /> Enforce inferred
+                FKs</label>
+              <label class="checkbox-label"><input type="checkbox" id="opt-schema-defaults" checked /> Use schema
+                DEFAULTs</label>
             </div>
           </div>
 
@@ -355,7 +372,8 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
             <button type="button" class="btn btn-ghost" data-go-step="configure">← Back: Configure Tables</button>
             <div class="generate-actions-right">
               <span id="gen-summary" class="gen-summary"></span>
-              <button id="load-db-btn" class="btn btn-warn hidden" disabled title="Insert generated dummy data directly into the connected database">Move Data to Database</button>
+              <button id="load-db-btn" class="btn btn-warn hidden" disabled
+                title="Insert generated dummy data directly into the connected database">Move Data to Database</button>
               <button id="generate-btn" class="btn btn-accent" disabled>Generate ANSI SQL &amp; Preview →</button>
             </div>
           </div>
@@ -366,8 +384,10 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
       <!-- ==================== STEP 4: PREVIEW & EXPORT ==================== -->
       <section id="step-pane-preview" class="step-pane" role="tabpanel">
         <div id="empty-output" class="panel empty-state">
-          <p>No SQL generated yet. Configure your tables and options, then click <strong>Generate ANSI SQL &amp; Preview</strong>.</p>
-          <button type="button" id="go-to-setup-btn" class="btn btn-primary" style="margin-top: 12px;">← Go to Step 3: Generation Options</button>
+          <p>No SQL generated yet. Configure your tables and options, then click <strong>Generate ANSI SQL &amp;
+              Preview</strong>.</p>
+          <button type="button" id="go-to-setup-btn" class="btn btn-primary" style="margin-top: 12px;">← Go to Step 3:
+            Generation Options</button>
         </div>
 
         <div id="preview-workspace" class="hidden">
@@ -381,10 +401,13 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
               <span id="preview-summary-text" class="gen-summary"></span>
             </div>
             <div class="export-actions">
-              <button id="preview-load-db-btn" class="btn btn-sm btn-warn hidden" title="Insert generated dummy data directly into the connected database">Move Data to DB</button>
+              <button id="preview-load-db-btn" class="btn btn-sm btn-warn hidden"
+                title="Insert generated dummy data directly into the connected database">Move Data to DB</button>
               <button id="copy-sql-btn" class="btn btn-sm">Copy SQL</button>
-              <button id="download-sql-btn" class="btn btn-sm btn-primary" title="Streams full SQL directly from server">Download .sql</button>
-              <button id="download-csv-btn" class="btn btn-sm" title="Streams CSV directly from server">Download .csv</button>
+              <button id="download-sql-btn" class="btn btn-sm btn-primary"
+                title="Streams full SQL directly from server">Download .sql</button>
+              <button id="download-csv-btn" class="btn btn-sm" title="Streams CSV directly from server">Download
+                .csv</button>
               <button id="download-json-btn" class="btn btn-sm">Download .json</button>
             </div>
           </div>
@@ -449,7 +472,9 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
       <div class="footer-contact">
         <span class="footer-brand">Pioneer Automations</span>
         <span class="footer-sep" aria-hidden="true">·</span>
-        <span>Contact Me: <a href="mailto:pioneerautomations@protonmail.com?subject=ANSI%20SQL%20Data%20Generator%20Inquiry" class="footer-mail-link">pioneerautomations@protonmail.com</a></span>
+        <span>Contact Me: <a
+            href="mailto:pioneerautomations@protonmail.com?subject=ANSI%20SQL%20Data%20Generator%20Inquiry"
+            class="footer-mail-link">pioneerautomations@protonmail.com</a></span>
       </div>
       <div class="footer-actions">
         <a href="https://razorpay.me/@fakhruddinpata" target="_blank" rel="noopener noreferrer" class="btn-donate">
@@ -461,4 +486,5 @@ oracle://scott:tiger@localhost:1521/ORCL"></textarea>
 
   <script src="/app.js"></script>
 </body>
+
 </html>
