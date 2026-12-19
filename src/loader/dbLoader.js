@@ -70,7 +70,8 @@ async function loadIntoMysql(connConfig, statements) {
       await conn.query(stmt);
     }
     await conn.commit();
-    return { source: `${connConfig.host}/${connConfig.database}`, executedStatements: statements.length };
+    const serverLabel = connConfig.instanceName ? `${connConfig.host}\\${connConfig.instanceName}` : connConfig.host;
+    return { source: `${serverLabel}/${connConfig.database || 'default'}`, executedStatements: statements.length };
   } catch (err) {
     try { await conn.rollback(); } catch { /* ignore */ }
     throw new Error(`MySQL insert failed (transaction rolled back): ${err.message}`);
@@ -85,9 +86,11 @@ async function loadIntoSqlServer(connConfig, statements, orderedTables) {
     server: connConfig.host,
     user: connConfig.user,
     password: connConfig.password,
-    database: connConfig.database,
     options: { encrypt: false, trustServerCertificate: true }
   };
+  if (connConfig.database) {
+    mssqlOpts.database = connConfig.database;
+  }
   if (connConfig.port) {
     mssqlOpts.port = connConfig.port;
   } else if (connConfig.instanceName) {
@@ -97,11 +100,33 @@ async function loadIntoSqlServer(connConfig, statements, orderedTables) {
   }
   const pool = await mssql.default.connect(mssqlOpts);
 
-  const identityTables = new Set(
-    orderedTables
-      .filter(t => t.columns.some(c => c.isAutoIncrement))
-      .map(t => t.name.toLowerCase())
-  );
+  const quoteBracket = (name) => `[${String(name).replace(/\]/g, ']]')}]`;
+
+  // Query live SQL Server metadata for tables with IDENTITY columns (handles reserved names, custom schemas,
+  // and schemas uploaded from DDL/Excel where isAutoIncrement may not have been populated).
+  const identityTableMap = new Map();
+  for (const t of orderedTables) {
+    if (t.columns.some(c => c.isAutoIncrement)) {
+      identityTableMap.set(t.name.toLowerCase(), quoteBracket(t.name));
+    }
+  }
+  try {
+    const idRes = await pool.request().query(`
+      SELECT DISTINCT s.name AS TABLE_SCHEMA, t.name AS TABLE_NAME
+      FROM sys.columns c
+      JOIN sys.tables t ON c.object_id = t.object_id
+      JOIN sys.schemas s ON t.schema_id = s.schema_id
+      WHERE c.is_identity = 1
+    `);
+    for (const row of idRes.recordset || []) {
+      identityTableMap.set(
+        row.TABLE_NAME.toLowerCase(),
+        `${quoteBracket(row.TABLE_SCHEMA)}.${quoteBracket(row.TABLE_NAME)}`
+      );
+    }
+  } catch {
+    // Fall back to orderedTables metadata if sys.* catalog views are restricted
+  }
 
   const tx = new mssql.default.Transaction(pool);
   try {
@@ -110,33 +135,35 @@ async function loadIntoSqlServer(connConfig, statements, orderedTables) {
 
     const disableIdentityIfActive = async () => {
       if (currentIdentityTable) {
+        const target = identityTableMap.get(currentIdentityTable.toLowerCase()) || quoteBracket(currentIdentityTable);
         const req = new mssql.default.Request(tx);
-        await req.query(`SET IDENTITY_INSERT [${currentIdentityTable.replace(/\]/g, ']]')}] OFF;`);
+        await req.batch(`SET IDENTITY_INSERT ${target} OFF;`);
         currentIdentityTable = null;
       }
     };
 
     for (const stmt of statements) {
-      const insMatch = stmt.match(/^INSERT\s+INTO\s+(?:"([^"]+)"|([A-Za-z0-9_$]+))\s*\(/i);
-      const tblName = insMatch ? (insMatch[1] || insMatch[2]) : null;
-      const needsIdentity = tblName && identityTables.has(tblName.toLowerCase());
+      const insMatch = stmt.match(/^INSERT\s+INTO\s+(?:(?:"[^"]+"|\[[^\]]+\]|[A-Za-z0-9_$]+)\.)?(?:"([^"]+)"|\[([^\]]+)\]|([A-Za-z0-9_$]+))\s*\(/i);
+      const tblName = insMatch ? (insMatch[1] || insMatch[2] || insMatch[3]) : null;
+      const identityTarget = tblName ? identityTableMap.get(tblName.toLowerCase()) : null;
 
-      if (needsIdentity && (!currentIdentityTable || currentIdentityTable.toLowerCase() !== tblName.toLowerCase())) {
+      if (identityTarget && (!currentIdentityTable || currentIdentityTable.toLowerCase() !== tblName.toLowerCase())) {
         await disableIdentityIfActive();
         const req = new mssql.default.Request(tx);
-        await req.query(`SET IDENTITY_INSERT [${tblName.replace(/\]/g, ']]')}] ON;`);
+        await req.batch(`SET IDENTITY_INSERT ${identityTarget} ON;`);
         currentIdentityTable = tblName;
-      } else if (!needsIdentity && currentIdentityTable) {
+      } else if (!identityTarget && currentIdentityTable) {
         await disableIdentityIfActive();
       }
 
       const req = new mssql.default.Request(tx);
-      await req.query(stmt);
+      await req.batch(stmt);
     }
 
     await disableIdentityIfActive();
     await tx.commit();
-    return { source: `${connConfig.host}/${connConfig.database}`, executedStatements: statements.length };
+    const serverLabel = connConfig.instanceName ? `${connConfig.host}\\${connConfig.instanceName}` : connConfig.host;
+    return { source: `${serverLabel}/${connConfig.database || 'default'}`, executedStatements: statements.length };
   } catch (err) {
     try { await tx.rollback(); } catch { /* ignore */ }
     throw new Error(`SQL Server insert failed (transaction rolled back): ${err.message}`);
@@ -163,7 +190,8 @@ async function loadIntoOracle(connConfig, statements, dateLiteralMode) {
       await conn.execute(cleanStmt, [], { autoCommit: false });
     }
     await conn.commit();
-    return { source: `${connConfig.host}/${connConfig.database}`, executedStatements: statements.length };
+    const serverLabel = connConfig.instanceName ? `${connConfig.host}\\${connConfig.instanceName}` : connConfig.host;
+    return { source: `${serverLabel}/${connConfig.database || 'default'}`, executedStatements: statements.length };
   } catch (err) {
     try { await conn.rollback(); } catch { /* ignore */ }
     throw new Error(`Oracle insert failed (transaction rolled back): ${err.message}`);

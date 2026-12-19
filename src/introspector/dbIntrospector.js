@@ -174,9 +174,11 @@ async function introspectSqlServer(config) {
     server: config.host,
     user: config.user,
     password: config.password,
-    database: config.database,
     options: { encrypt: false, trustServerCertificate: true }
   };
+  if (config.database) {
+    mssqlOpts.database = config.database;
+  }
   if (config.port) {
     mssqlOpts.port = config.port;
   } else if (config.instanceName) {
@@ -189,9 +191,12 @@ async function introspectSqlServer(config) {
     const colsRes = await pool.request().query(`
       SELECT c.TABLE_NAME, c.COLUMN_NAME, c.DATA_TYPE, c.CHARACTER_MAXIMUM_LENGTH,
              c.NUMERIC_PRECISION, c.NUMERIC_SCALE, c.IS_NULLABLE,
-             COLUMNPROPERTY(OBJECT_ID(c.TABLE_SCHEMA + '.' + c.TABLE_NAME), c.COLUMN_NAME, 'IsIdentity') AS IS_IDENTITY
+             CAST(ISNULL(sc.is_identity, 0) AS INT) AS IS_IDENTITY
       FROM INFORMATION_SCHEMA.COLUMNS c
       JOIN INFORMATION_SCHEMA.TABLES t ON c.TABLE_NAME = t.TABLE_NAME AND c.TABLE_SCHEMA = t.TABLE_SCHEMA
+      LEFT JOIN sys.schemas ss ON ss.name = c.TABLE_SCHEMA
+      LEFT JOIN sys.tables st ON st.name = c.TABLE_NAME AND st.schema_id = ss.schema_id
+      LEFT JOIN sys.columns sc ON sc.object_id = st.object_id AND sc.name = c.COLUMN_NAME
       WHERE t.TABLE_TYPE = 'BASE TABLE'
       ORDER BY c.TABLE_NAME, c.ORDINAL_POSITION
     `);
@@ -200,6 +205,19 @@ async function introspectSqlServer(config) {
       FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc
       JOIN INFORMATION_SCHEMA.KEY_COLUMN_USAGE ku ON tc.CONSTRAINT_NAME = ku.CONSTRAINT_NAME
       WHERE tc.CONSTRAINT_TYPE = 'PRIMARY KEY'
+    `);
+    const uniqueRes = await pool.request().query(`
+      SELECT t.name AS TABLE_NAME, c.name AS COLUMN_NAME
+      FROM sys.indexes i
+      JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id AND ic.is_included_column = 0
+      JOIN sys.tables t ON i.object_id = t.object_id
+      JOIN sys.columns c ON ic.object_id = c.object_id AND ic.column_id = c.column_id
+      WHERE i.is_unique = 1 AND i.is_primary_key = 0
+        AND (
+          SELECT COUNT(*)
+          FROM sys.index_columns ic2
+          WHERE ic2.object_id = i.object_id AND ic2.index_id = i.index_id AND ic2.is_included_column = 0
+        ) = 1
     `);
     const fkRes = await pool.request().query(`
       SELECT tp.name AS TABLE_NAME, cp.name AS COLUMN_NAME, tr.name AS REF_TABLE, cr.name AS REF_COLUMN
@@ -212,6 +230,7 @@ async function introspectSqlServer(config) {
     `);
 
     const pkSet = new Set(pkRes.recordset.map(r => `${r.TABLE_NAME}.${r.COLUMN_NAME}`.toLowerCase()));
+    const uniqueSet = new Set((uniqueRes.recordset || []).map(r => `${r.TABLE_NAME}.${r.COLUMN_NAME}`.toLowerCase()));
     const tableMap = new Map();
 
     for (const row of colsRes.recordset) {
@@ -241,7 +260,7 @@ async function introspectSqlServer(config) {
         isPrimaryKey,
         isAutoIncrement: row.IS_IDENTITY === 1,
         nullable: !isPrimaryKey && row.IS_NULLABLE === 'YES',
-        isUnique: isPrimaryKey,
+        isUnique: isPrimaryKey || uniqueSet.has(`${row.TABLE_NAME}.${row.COLUMN_NAME}`.toLowerCase()),
         foreignKey: fkRow ? { refTable: fkRow.REF_TABLE, refColumn: fkRow.REF_COLUMN } : null
       };
       t.columns.push(col);
@@ -249,7 +268,8 @@ async function introspectSqlServer(config) {
       if (col.foreignKey) t.foreignKeys.push({ column: col.name, ...col.foreignKey });
     }
 
-    return { dialect: 'sqlserver', source: `${config.host}/${config.database}`, tables: Array.from(tableMap.values()) };
+    const serverLabel = config.instanceName ? `${config.host}\\${config.instanceName}` : config.host;
+    return { dialect: 'sqlserver', source: `${serverLabel}/${config.database || 'default'}`, tables: Array.from(tableMap.values()) };
   } finally {
     await pool.close();
   }

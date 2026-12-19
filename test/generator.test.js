@@ -149,6 +149,14 @@ describe('Connection String File Parser & SQLite Introspection', () => {
     assert.equal(mssqlParsed.dialect, 'sqlserver');
     assert.equal(mssqlParsed.database, 'Finance');
 
+    const sqlexpressParsed = parseConnectionFile('Data Source=FPVM111\\SQLEXPRESS;Persist Security Info=False;User ID=sa;Password=pw');
+    assert.equal(sqlexpressParsed.dialect, 'sqlserver');
+    assert.equal(sqlexpressParsed.host, 'FPVM111');
+    assert.equal(sqlexpressParsed.instanceName, 'SQLEXPRESS');
+    assert.equal(sqlexpressParsed.port, null);
+    assert.equal(sqlexpressParsed.user, 'sa');
+    assert.equal(sqlexpressParsed.database, '');
+
     const mysqlAdoParsed = parseConnectionFile('Server=127.0.0.1:3306;Database=relief;Uid=clinicmanager;Pwd=secret;');
     assert.equal(mysqlAdoParsed.dialect, 'mysql');
     assert.equal(mysqlAdoParsed.host, '127.0.0.1');

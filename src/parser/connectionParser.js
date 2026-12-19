@@ -24,7 +24,10 @@ function parseUrlConnectionString(raw) {
   }
 
   // ADO.NET / ODBC key=value; style (supports both MySQL Connector/NET and SQL Server)
-  if (/(?:^|;)\s*(?:Server|Data Source|Host)\s*=/i.test(str) && /(?:^|;)\s*(?:Database|Initial Catalog)\s*=/i.test(str)) {
+  if (
+    /(?:^|;)\s*(?:Server|Data Source|Host)\s*=/i.test(str) &&
+    /(?:^|;)\s*(?:Database|Initial Catalog|User ID|UID|User|Username|Password|PWD|Integrated Security|Trusted_Connection|Persist Security Info|Encrypt|TrustServerCertificate|Driver|Provider)\s*=/i.test(str)
+  ) {
     const kv = {};
     str.split(';').forEach(pair => {
       const idx = pair.indexOf('=');

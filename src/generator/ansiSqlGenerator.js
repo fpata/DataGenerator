@@ -564,7 +564,7 @@ async function runGenerationPipeline(tables, userOptions = {}, callbacks = {}) {
             } else if (!populatedTables.has(plan.refTableKey) && cyclicTableSet.has(tableKey) && col.nullable) {
               val = null;
             } else if (parentLen > 0) {
-              if (col.nullable && !col.isPrimaryKey && rng() < options.nullProbability) {
+              if (col.nullable && !col.isPrimaryKey && !col.isUnique && rng() < options.nullProbability) {
                 val = null;
               } else if (col.isUnique && !hasCompositePk) {
                 val = parentValues[r % parentLen];
@@ -1094,7 +1094,7 @@ export function generateAnsiSql(tables, userOptions = {}) {
               // Break circular FK dependency: insert NULL now, resolve via ANSI UPDATE after parent is populated
               val = null;
             } else if (parentLen > 0) {
-              if (col.nullable && !col.isPrimaryKey && rng() < options.nullProbability) {
+              if (col.nullable && !col.isPrimaryKey && !col.isUnique && rng() < options.nullProbability) {
                 val = null;
               } else if (col.isUnique && !hasCompositePk) {
                 val = parentValues[r % parentLen];
